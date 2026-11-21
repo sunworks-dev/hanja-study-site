@@ -478,7 +478,7 @@ home_ld = ld({'@context': 'https://schema.org', '@graph': [
     {'@type': 'SoftwareApplication', '@id': f'{SITE}/#app', 'name': '어흥!한자',
      'applicationCategory': 'EducationalApplication', 'operatingSystem': 'iOS, Android, Web browser',
      'inLanguage': 'ko', 'url': f'{SITE}/', 'installUrl': 'https://apps.apple.com/kr/app/id6823980453',
-     'downloadUrl': ['https://apps.apple.com/kr/app/id6823980453', 'https://play.google.com/store/apps/details?id=kr.sunworks.hanja'], 'softwareVersion': '1.0.0',
+     'downloadUrl': ['https://apps.apple.com/kr/app/id6823980453', 'https://play.google.com/store/apps/details?id=kr.sunworks.hanja'], 'softwareVersion': '1.0.2',
      'offers': {'@type': 'Offer', 'price': '29900', 'priceCurrency': 'KRW'},
      'image': f'{SITE}/assets/icon-512.png',
      'screenshot': f'{SITE}/assets/video/poster-motion-landscape.webp',
