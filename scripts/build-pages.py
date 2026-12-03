@@ -28,7 +28,7 @@ official = json.loads((ROOT / 'data/kccpt-official.json').read_text())
 CHECKED = official['_meta']['checked']
 # 안내 페이지의 설치 안내를 실제 변경한 날짜. 데이터 확인일과 구분한다.
 GUIDE_UPDATED = '2026-11-10'
-HOME_UPDATED = '2026-11-11'
+HOME_UPDATED = '2026-11-22'
 # '다음 시험'은 빌드한 날 기준으로 고른다. 배포 워크플로가 매주 다시 빌드해 지난 회차를 내린다.
 TODAY = os.environ.get('BUILD_DATE') or dt.date.today().isoformat()
 SRC = official['_meta']['sources']
@@ -364,15 +364,21 @@ CRUMBS[path] = [home_crumb, ('한자 시험 일정', url)]
 sched = official['schedule']
 rounds = sched['rounds']
 upcoming = [r for r in rounds if r['examDate'] >= TODAY]
-# 지난 회차가 내려간 날(시험 다음 날)을 이 페이지의 수정일로 쓴다.
+# 지난 회차가 내려간 날(시험 다음 날)과 마지막 합격 발표 다음 날을 이 페이지의 수정일로 쓴다.
 EXAM_CHANGED = max([CHECKED] + [(dt.date.fromisoformat(r['examDate']) + dt.timedelta(days=1)).isoformat()
-                                for r in rounds if r['examDate'] < TODAY])
+                                for r in rounds if r['examDate'] < TODAY]
+                   + [(dt.date.fromisoformat(r['resultDate']) + dt.timedelta(days=1)).isoformat()
+                      for r in rounds[-1:] if r['resultDate'] < TODAY])
 if upcoming:
     r = upcoming[0]
     next_sentence = (f'다음 정기시험은 제{r["round"]}회입니다. 인터넷 접수는 {md(r["applyStart"])}~{md(r["applyEnd"])}, '
                      f'시험은 {kdate(r["examDate"])}, 합격 발표는 {md(r["resultDate"])}입니다.')
 else:
-    next_sentence = f'{sched["year"]}년 정기시험은 모두 끝났습니다. 다음 해 일정은 한국어문회 공지를 확인해 주세요.'
+    next_sentence = f'{sched["year"]}년 정기시험은 모두 끝났습니다. '
+    # 마지막 회차 합격 발표 전까지는 발표일을 함께 알린다.
+    if rounds[-1]['resultDate'] >= TODAY:
+        next_sentence += f'제{rounds[-1]["round"]}회 합격 발표는 {md(rounds[-1]["resultDate"])}입니다. '
+    next_sentence += '다음 해 일정은 한국어문회 공지를 확인해 주세요.'
 time_sentence = (f'시험은 4급~8급이 {sched["startTimes"]["4급~8급"]}, 특급~3급II가 {sched["startTimes"]["특급~3급II"]}에 시작합니다.')
 lead = f'{sched["year"]}년 한자능력검정시험(한국어문회) 정기시험은 연 4회입니다. {next_sentence} {time_sentence}'
 title = f'{sched["year"]} 한자능력검정시험 일정 — 접수기간·시험일·합격발표 | 어흥!한자'
@@ -508,7 +514,7 @@ index_path.write_text(index)
 
 # ---------- 사이트맵 ----------
 # 정적 문서의 lastmod는 내용을 고친 날짜로 직접 맞춘다.
-static_pages = [('/', HOME_UPDATED), ('/changelog', '2026-11-06'), ('/support', '2026-10-21'), ('/privacy', '2026-10-21'),
+static_pages = [('/', HOME_UPDATED), ('/changelog', '2026-11-22'), ('/support', '2026-10-21'), ('/privacy', '2026-10-21'),
                 ('/terms', '2026-10-21'), ('/app-terms', '2026-10-21'), ('/refund', '2026-10-21')]
 generated = [('/grades/', max(CHECKED, GUIDE_UPDATED)), ('/exam-schedule/', max(EXAM_CHANGED, GUIDE_UPDATED))] + [(f'/grades/{SLUG[g["grade"]]}/', max(CHECKED, GUIDE_UPDATED)) for g in GRADES]
 urls = ''.join(f'  <url><loc>{SITE}{p}</loc><lastmod>{d}</lastmod></url>\n' for p, d in static_pages + generated)
