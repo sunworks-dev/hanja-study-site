@@ -39,3 +39,5 @@ User-agent: Google-Extended
 Allow: /
 
 Sitemap: https://hanja.sunw.kr/sitemap.xml
+
+#DaumWebMasterTool:8b63895b62d2a74a1caa61b9acc841058d84e25e8294dcd8cf831c9c942af11f:8E8zdFtPuKWBGgTlQXO7kQ==
