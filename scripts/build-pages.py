@@ -26,9 +26,9 @@ WEEKDAY = '월화수목금토일'
 hanja_data = json.loads((ROOT / 'data/hanja-by-grade.json').read_text())
 official = json.loads((ROOT / 'data/kccpt-official.json').read_text())
 CHECKED = official['_meta']['checked']
-# 안내 페이지의 설치 안내를 실제 변경한 날짜. 데이터 확인일과 구분한다.
-GUIDE_UPDATED = '2026-11-10'
-HOME_UPDATED = '2026-11-22'
+# 안내 페이지의 문구·링크를 실제 변경한 날짜. 데이터 확인일과 구분한다.
+GUIDE_UPDATED = '2026-12-12'
+HOME_UPDATED = '2026-12-12'
 # '다음 시험'은 빌드한 날 기준으로 고른다. 배포 워크플로가 매주 다시 빌드해 지난 회차를 내린다.
 TODAY = os.environ.get('BUILD_DATE') or dt.date.today().isoformat()
 SRC = official['_meta']['sources']
@@ -250,7 +250,7 @@ for i, g in enumerate(GRADES):
         ('쓰기 배정한자', write_text),
         ('출제 문항', f'{o["questions"]}문항'),
         ('합격 기준', f'{o["pass"]}문항 이상 (출제 문항의 {pass_percent(name)}%)'),
-        ('시험 시간', f'{o["minutes"]}분, 2026년 정기시험은 {start_time(name)} 시작'),
+        ('시험 시간', f'{o["minutes"]}분, {official["schedule"]["startTimesYear"]}년 정기시험은 {start_time(name)} 시작'),
         ('검정료', won(o['fee'])),
         ('자격 종류', '공인민간자격' if o['cert'] == '공인' else '등록 민간자격'),
         ('수준', o['level']),
@@ -273,7 +273,7 @@ for i, g in enumerate(GRADES):
         (f'{name} 합격 기준은 몇 문항인가요?',
          f'{o["questions"]}문항 중 {o["pass"]}문항 이상 맞히면 합격입니다. 1문항이 1점이고, 출제 문항의 {pass_percent(name)}% 이상이 기준입니다.'),
         (f'{name} 시험 시간과 검정료는 얼마인가요?',
-         f'시험 시간은 {o["minutes"]}분, 검정료는 {won(o["fee"])}입니다. 2026년 정기시험에서 {name} 시험은 {start_time(name)}에 시작합니다.'),
+         f'시험 시간은 {o["minutes"]}분, 검정료는 {won(o["fee"])}입니다. {official["schedule"]["startTimesYear"]}년 정기시험에서 {name} 시험은 {start_time(name)}에 시작합니다.'),
     ]
     prev_link = f'<a href="/grades/{SLUG[lower]}/">← {lower} 한자</a>' if lower else '<span></span>'
     upper = GRADES[i + 1]['grade'] if i + 1 < len(GRADES) else None
@@ -295,7 +295,7 @@ for i, g in enumerate(GRADES):
       {CTA}
       {faq_html(faqs)}
       <nav class="guide-pager" aria-label="다른 급수">{prev_link}<a href="/grades/">급수 전체 보기</a>{next_link}</nav>
-      <p class="guide-more"><a href="/exam-schedule/">2026 한자능력검정시험 일정 보기</a></p>
+      <p class="guide-more"><a href="/exam-schedule/">{official["schedule"]["year"]} 한자능력검정시험 일정 보기</a></p>
       {sources_html(['levels', 'questions', 'passRule', 'examTime', 'fee', 'cert'])}'''
     h1 = f'한자 {name} 배정한자 목록'
     write(path, shell(path, title, description, h1, esc(lead), body,
@@ -352,7 +352,7 @@ body = f'''      <section class="guide-block" aria-labelledby="table-title">
       </section>
       {CTA}
       {faq_html(faqs)}
-      <p class="guide-more"><a href="/exam-schedule/">2026 한자능력검정시험 일정 보기</a></p>
+      <p class="guide-more"><a href="/exam-schedule/">{official["schedule"]["year"]} 한자능력검정시험 일정 보기</a></p>
       {sources_html(['levels', 'questions', 'passRule', 'examTime', 'fee', 'cert'])}'''
 write(path, shell(path, title, description, '한자능력검정시험 급수별 배정한자 수', esc(lead), body,
                   page_ld(url, title, description, CRUMBS[path], faqs)))
@@ -365,7 +365,7 @@ sched = official['schedule']
 rounds = sched['rounds']
 upcoming = [r for r in rounds if r['examDate'] >= TODAY]
 # 지난 회차가 내려간 날(시험 다음 날)과 마지막 합격 발표 다음 날을 이 페이지의 수정일로 쓴다.
-EXAM_CHANGED = max([CHECKED] + [(dt.date.fromisoformat(r['examDate']) + dt.timedelta(days=1)).isoformat()
+EXAM_CHANGED = max([CHECKED, sched['checked']] + [(dt.date.fromisoformat(r['examDate']) + dt.timedelta(days=1)).isoformat()
                                 for r in rounds if r['examDate'] < TODAY]
                    + [(dt.date.fromisoformat(r['resultDate']) + dt.timedelta(days=1)).isoformat()
                       for r in rounds[-1:] if r['resultDate'] < TODAY])
@@ -379,13 +379,23 @@ else:
     if rounds[-1]['resultDate'] >= TODAY:
         next_sentence += f'제{rounds[-1]["round"]}회 합격 발표는 {md(rounds[-1]["resultDate"])}입니다. '
     next_sentence += '다음 해 일정은 한국어문회 공지를 확인해 주세요.'
-time_sentence = (f'시험은 4급~8급이 {sched["startTimes"]["4급~8급"]}, 특급~3급II가 {sched["startTimes"]["특급~3급II"]}에 시작합니다.')
+if sched['startTimesYear'] == sched['year']:
+    time_sentence = (f'시험은 4급~8급이 {sched["startTimes"]["4급~8급"]}, 특급~3급II가 {sched["startTimes"]["특급~3급II"]}에 시작합니다.')
+else:
+    # 새해 공지에 시작 시각이 없으면 지난해 값임을 밝힌다.
+    time_sentence = (f'{sched["startTimesYear"]}년 정기시험은 4급~8급이 {sched["startTimes"]["4급~8급"]}, 특급~3급II가 {sched["startTimes"]["특급~3급II"]}에 시작했습니다. '
+                     f'{sched["year"]}년 시작 시각은 접수할 때 한국어문회 안내를 확인해 주세요.')
 lead = f'{sched["year"]}년 한자능력검정시험(한국어문회) 정기시험은 연 4회입니다. {next_sentence} {time_sentence}'
 title = f'{sched["year"]} 한자능력검정시험 일정 — 접수기간·시험일·합격발표 | 어흥!한자'
-description = (f'{sched["year"]}년 한자능력검정시험 정기시험 제{rounds[0]["round"]}회~제{rounds[-1]["round"]}회의 접수기간, 시험일, 시험 시각, '
+description = (f'{sched["year"]}년 한자능력검정시험 정기시험 제{rounds[0]["round"]}회~제{rounds[-1]["round"]}회의 접수기간, 시험일, '
                f'합격발표일을 한국어문회가 공개한 일정으로 정리했습니다. 급수별 시험 시간과 검정료, 환불 기준도 함께 확인하세요.')
 NEXT_ROW = ' class="is-next"'
 NEXT_BADGE = ' <span class="guide-badge">다음 시험</span>'
+schedule_source = (f'<p>{sched["year"]}년 일정은 <a href="{sched["noticeUrl"]}">한국어문회 {sched["year"]}년 시험 일정 공지</a>를 '
+                   f'{kdate(sched["checked"], False)}에 확인해 옮겼습니다.</p>')
+previous_rows = ''.join(
+    f'<tr><th scope="row">제{r["round"]}회</th><td>{md(r["applyStart"])} ~ {md(r["applyEnd"])}</td><td>{kdate(r["examDate"])}</td><td>{kdate(r["resultDate"])}</td></tr>'
+    for r in sched['previousRounds'])
 round_rows = ''.join(
     f'<tr{NEXT_ROW if upcoming and r is upcoming[0] else ""}><th scope="row">제{r["round"]}회{NEXT_BADGE if upcoming and r is upcoming[0] else ""}</th>'
     f'<td>{md(r["applyStart"])} ~ {md(r["applyEnd"])}</td><td>{kdate(r["examDate"])}</td><td>{kdate(r["resultDate"])}</td></tr>'
@@ -404,7 +414,11 @@ faqs = [
 body = f'''      <section class="guide-block" aria-labelledby="rounds-title">
         <h2 id="rounds-title">{sched["year"]}년 정기시험 일정</h2>
         <div class="guide-table-wrap"><table class="guide-table guide-wide"><caption>한국어문회 공개 일정 · 인터넷 접수 기준</caption><thead><tr><th scope="col">회차</th><th scope="col">접수 기간</th><th scope="col">시험일</th><th scope="col">합격 발표</th></tr></thead><tbody>{round_rows}</tbody></table></div>
-        <p class="guide-note">시험 시작 시각: 4급~8급 {sched["startTimes"]["4급~8급"]}, 특급~3급II {sched["startTimes"]["특급~3급II"]}. 일정은 {sched["notice"]} 접수는 <a href="{SRC["schedule"]}">한국어문회 누리집</a>에서 합니다.</p>
+        <p class="guide-note">{time_sentence} {sched["notice"]} 접수는 <a href="{SRC["schedule"]}">한국어문회 누리집</a>에서 합니다.</p>
+      </section>
+      <section class="guide-block" aria-labelledby="previous-title">
+        <h2 id="previous-title">지난 시험과 합격 발표일</h2>
+        <div class="guide-table-wrap"><table class="guide-table guide-wide"><caption>{sched["previousYear"]}년 정기시험 · 한국어문회 공개 일정</caption><thead><tr><th scope="col">회차</th><th scope="col">접수 기간</th><th scope="col">시험일</th><th scope="col">합격 발표</th></tr></thead><tbody>{previous_rows}</tbody></table></div>
       </section>
       <section class="guide-block" aria-labelledby="time-title">
         <h2 id="time-title">급수별 시험 시간</h2>
@@ -425,9 +439,13 @@ body = f'''      <section class="guide-block" aria-labelledby="rounds-title">
       </section>
       {CTA}
       {faq_html(faqs)}
-      {sources_html(['schedule', 'examTime', 'fee', 'cert'])}'''
-write(path, shell(path, title, description, f'{sched["year"]} 한자능력검정시험 일정', esc(lead), body,
-                  page_ld(url, title, description, CRUMBS[path], faqs, modified=EXAM_CHANGED)))
+      {sources_html(['schedule', 'examTime', 'fee', 'cert'], schedule_source)}'''
+page = shell(path, title, description, f'{sched["year"]} 한자능력검정시험 일정', esc(lead), body,
+             page_ld(url, title, description, CRUMBS[path], faqs, modified=EXAM_CHANGED))
+# 머리글의 확인일은 이 페이지의 주제인 일정 확인일로 바꾼다. 시험 시간·검정료 확인일은 출처에 남는다.
+CHECK_LINE = f'한국어문회 자료 확인: {kdate(CHECKED, False)}'
+assert CHECK_LINE in page
+write(path, page.replace(CHECK_LINE, f'시험 일정 확인: {kdate(sched["checked"], False)}'))
 
 # ---------- 홈 구조화 데이터: 화면의 FAQ 글자 그대로 ----------
 index_path = PUBLIC / 'index.html'
@@ -484,7 +502,7 @@ home_ld = ld({'@context': 'https://schema.org', '@graph': [
     {'@type': 'SoftwareApplication', '@id': f'{SITE}/#app', 'name': '어흥!한자',
      'applicationCategory': 'EducationalApplication', 'operatingSystem': 'iOS, Android, Web browser',
      'inLanguage': 'ko', 'url': f'{SITE}/', 'installUrl': 'https://apps.apple.com/kr/app/id6823980453',
-     'downloadUrl': ['https://apps.apple.com/kr/app/id6823980453', 'https://play.google.com/store/apps/details?id=kr.sunworks.hanja'], 'softwareVersion': '1.0.2',
+     'downloadUrl': ['https://apps.apple.com/kr/app/id6823980453', 'https://play.google.com/store/apps/details?id=kr.sunworks.hanja'], 'softwareVersion': '1.0.3',
      'offers': {'@type': 'Offer', 'price': '29900', 'priceCurrency': 'KRW'},
      'image': f'{SITE}/assets/icon-512.png',
      'screenshot': f'{SITE}/assets/video/poster-motion-landscape.webp',
@@ -492,7 +510,7 @@ home_ld = ld({'@context': 'https://schema.org', '@graph': [
                     '12시간 넘게 지난 뒤 다시 맞혀야 익힘으로 판정하고, FSRS로 복습 간격을 조절합니다. '
                     'iOS·Android 앱은 App Store·Google Play에서 내려받을 수 있고, 8급~7급은 웹 체험판으로 먼저 써 볼 수 있습니다.',
      'featureList': ['8급~1급 한자 3,500자, 단어 1만 4천여 개 항목', '읽기·뜻·쓰기·부수 네 칸 익힘 판정',
-                     '손글씨 획순 쓰기와 획별 채점', 'FSRS 간격 반복 복습', '한자·낱말·예문 연결 학습',
+                     '손글씨 획순 쓰기와 획별 채점', '획순 애니메이션 속도 3단계(느림·보통·빠름)', 'FSRS 간격 반복 복습', '한자·낱말·예문 연결 학습',
                      '고전·설화를 바탕으로 새로 쓴 이야기 11편(급수별 제공 범위 다름)', '일러스트 카드 도감(급수별 삽화 범위 다름)'],
      'creator': {'@type': 'Person', '@id': f'{SITE}/#creator', 'name': '남선',
                  'url': f'{SITE}/#story', 'worksFor': {'@id': ORG['@id']}},
@@ -514,8 +532,8 @@ index_path.write_text(index)
 
 # ---------- 사이트맵 ----------
 # 정적 문서의 lastmod는 내용을 고친 날짜로 직접 맞춘다.
-static_pages = [('/', HOME_UPDATED), ('/changelog', '2026-11-22'), ('/support', '2026-10-21'), ('/privacy', '2026-10-21'),
-                ('/terms', '2026-10-21'), ('/app-terms', '2026-10-21'), ('/refund', '2026-10-21')]
+static_pages = [('/', HOME_UPDATED), ('/changelog', HOME_UPDATED), ('/support', '2026-10-21'), ('/privacy', '2026-10-21'),
+                ('/terms', HOME_UPDATED), ('/app-terms', HOME_UPDATED), ('/refund', '2026-10-21')]
 generated = [('/grades/', max(CHECKED, GUIDE_UPDATED)), ('/exam-schedule/', max(EXAM_CHANGED, GUIDE_UPDATED))] + [(f'/grades/{SLUG[g["grade"]]}/', max(CHECKED, GUIDE_UPDATED)) for g in GRADES]
 urls = ''.join(f'  <url><loc>{SITE}{p}</loc><lastmod>{d}</lastmod></url>\n' for p, d in static_pages + generated)
 (PUBLIC / 'sitemap.xml').write_text(
@@ -530,10 +548,10 @@ llms = f'''# 어흥!한자
 
 > 한자능력검정시험 8급~1급 한자 3,500자를 읽기·뜻·쓰기·부수로 나눠 익히는 한자 공부 앱의 소개 사이트입니다. 만든 곳은 썬웍스(SunWorks)입니다. 이 사이트는 한국어문회가 공개한 시험 기준(급수별 배정한자 수, 합격 기준, 시험 일정)을 출처와 확인 날짜를 붙여 정리합니다. 어흥!한자는 사단법인 한국어문회와 제휴·인증 관계가 없는 자체 제작 학습 앱입니다.
 
-- 앱 상태: iOS·Android 1.0.0 출시(2026-11-06). App Store https://apps.apple.com/kr/app/id6823980453 · Google Play https://play.google.com/store/apps/details?id=kr.sunworks.hanja · 웹 체험판(8급~7급만) {APP}
-- 가격: 3일 체험 후 29,900원 한 번 구매, 자동 갱신 구독 없음, 결제는 앱을 내려받은 스토어에서. 버전별 변경 사항 {SITE}/changelog
+- 앱 상태: iOS·Android 첫 출시 2026-11-06, 최신 버전 1.0.3. App Store https://apps.apple.com/kr/app/id6823980453 · Google Play https://play.google.com/store/apps/details?id=kr.sunworks.hanja · 웹 체험판(8급~7급만) {APP}
+- 가격: 14일 체험 후 29,900원(대한민국 스토어 기준) 한 번 구매, 자동 갱신 구독 없음, 결제는 앱을 내려받은 스토어에서. 버전별 변경 사항 {SITE}/changelog
 - 익힘 기준: 12시간 넘게 지난 뒤 다시 맞혀야 그 칸(읽기·뜻·쓰기·부수)을 익힘으로 표시하고, 30일 동안 다시 맞히지 않으면 끕니다.
-- 한국어문회 자료 확인일: {CHECKED}
+- 한국어문회 자료 확인일: 급수·검정 기준 {CHECKED}, {sched["year"]}년 시험 일정 {sched["checked"]}
 
 ## 앱 소개
 
@@ -546,7 +564,7 @@ llms = f'''# 어흥!한자
 ## 한자능력검정시험 정보 (한국어문회 공개 자료 기준)
 
 - [급수별 배정한자 수·합격 기준]({SITE}/grades/): 8급~특급 15개 급수의 읽기·쓰기 배정한자, 출제 문항, 합격 문항, 시험 시간, 검정료, 유형별 문항 수
-- [{sched["year"]} 한자능력검정시험 일정]({SITE}/exam-schedule/): 정기시험 회차별 접수기간·시험일·합격발표, 시험 시각, 환불 기준
+- [{sched["year"]} 한자능력검정시험 일정]({SITE}/exam-schedule/): 정기시험 회차별 접수기간·시험일·합격발표, 급수별 시험 시간, 검정료, 환불 기준
 {grade_lines}
 
 ## 운영
@@ -569,7 +587,7 @@ full = [llms, '\n# 전체 데이터\n',
 full += [f'| {o["grade"]} | {o["read"]:,} | {o["write"]:,} | {o["questions"]} | {o["pass"]} | {o["minutes"]}분 | {o["fee"]:,}원 | {o["cert"]} |\n'
          for o in reversed(official['grades'])]
 full.append(f'\n{official["passRuleNote"]} {official["certNote"]} {official["inclusionNote"]} {official["recommendation"]}\n')
-full.append(f'\n## {sched["year"]} 정기시험 일정 (출처: {SRC["schedule"]})\n\n| 회차 | 접수 | 시험일 | 합격 발표 |\n|---|---|---|---|\n')
+full.append(f'\n## {sched["year"]} 정기시험 일정 ({sched["checked"]} 확인, 출처: {sched["noticeUrl"]})\n\n| 회차 | 접수 | 시험일 | 합격 발표 |\n|---|---|---|---|\n')
 full += [f'| 제{r["round"]}회 | {r["applyStart"]} ~ {r["applyEnd"]} | {r["examDate"]} | {r["resultDate"]} |\n' for r in rounds]
 full.append(f'\n{time_sentence} {sched["notice"]} {official["refundRule"]}\n')
 for g in GRADES:

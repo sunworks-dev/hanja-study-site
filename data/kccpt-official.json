@@ -15,11 +15,22 @@
     }
   },
   "schedule": {
-    "year": 2026,
+    "year": 2027,
     "kind": "정기시험",
+    "checked": "2026-12-12",
+    "source": "한국어문회 누리집 공지 '2027년 전국한자능력검정시험 일정'(2026-11-26 게시). 공지에 시험 시작 시각이 없어 startTimes는 2026년 정기시험 값이다. 공식 일정 표에 2027년이 오르면 시각을 확인하고 startTimesYear를 바꾼다.",
+    "noticeUrl": "https://www.hanja.re.kr/data/public/files/COM_POPUP_NOTICE/20261126/104937569_00793e12-a475-4e49-a6d2-c4ef9bac04d2.jpg",
+    "startTimesYear": 2026,
     "startTimes": { "4급~8급": "11:00", "특급~3급II": "15:00" },
-    "notice": "고사장 운영, 대입 일정, 감염병 상황, 방역대책 등의 사유로 변경될 수 있습니다.",
+    "notice": "일정은 고사장 운영 등의 사유로 변경될 수 있고, 접수는 수용 인원에 따라 고사장별로 일찍 마감될 수 있습니다.",
     "rounds": [
+      { "round": 116, "applyStart": "2027-01-25", "applyEnd": "2027-01-29", "examDate": "2027-02-27", "resultDate": "2027-03-26" },
+      { "round": 117, "applyStart": "2027-04-26", "applyEnd": "2027-04-30", "examDate": "2027-05-29", "resultDate": "2027-06-25" },
+      { "round": 118, "applyStart": "2027-07-20", "applyEnd": "2027-07-23", "examDate": "2027-08-21", "resultDate": "2027-09-24" },
+      { "round": 119, "applyStart": "2027-10-18", "applyEnd": "2027-10-22", "examDate": "2027-11-13", "resultDate": "2027-12-10" }
+    ],
+    "previousYear": 2026,
+    "previousRounds": [
       { "round": 112, "applyStart": "2026-01-19", "applyEnd": "2026-01-23", "examDate": "2026-02-28", "resultDate": "2026-03-27" },
       { "round": 113, "applyStart": "2026-04-20", "applyEnd": "2026-04-24", "examDate": "2026-05-23", "resultDate": "2026-06-19" },
       { "round": 114, "applyStart": "2026-07-13", "applyEnd": "2026-07-17", "examDate": "2026-08-22", "resultDate": "2026-09-18" },
